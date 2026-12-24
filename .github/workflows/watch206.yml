@@ -90,8 +90,12 @@ jobs:
       - name: Relax multiple-definition and exceptions for the S3 core
         run: |
           for i in $(find /home/runner/.arduino15/packages/esp32/hardware/esp32/ -name "platform.txt"); do
+            # Marauder redefines ieee80211_raw_frame_sanity_check to allow raw
+            # frames; the linker must allow the multiple definition.
             sed -i 's/compiler.c.elf.libs.esp32s3=/compiler.c.elf.libs.esp32s3=-zmuldefs /' "$i"
+            sed -i 's/^compiler.c.elf.extra_flags=/compiler.c.elf.extra_flags=-Wl,--allow-multiple-definition /' "$i"
             sed -i 's/-fexceptions/-fno-exceptions/g' "$i"
+            grep -n "compiler.c.elf.extra_flags" "$i" || true
           done
           for f in $(find /home/runner/.arduino15/packages/esp32/tools/esp32-arduino-libs/ -name "cpp_flags" 2>/dev/null); do
             sed -i 's/-fexceptions/-fno-exceptions/g' "$f"
