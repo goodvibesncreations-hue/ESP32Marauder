@@ -10,6 +10,9 @@ on:
     branches: ["watch206-port", "watch206-*"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: build watch206
