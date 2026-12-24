@@ -212,6 +212,10 @@ uint32_t currentTime  = 0;
       // (TFT_BL is -1 on this board).
       #define BL_SETUP()       do {} while (0)
       #define BL_SET(duty)     do { if (ws_backlight_bus_ready) ws_exio_write(WS_EXIO_PWM_REG, (duty)); } while (0)
+    #elif defined(MARAUDER_WATCH206)
+      // AMOLED: brightness is a panel command, no backlight GPIO.
+      #define BL_SETUP()       do {} while (0)
+      #define BL_SET(duty)     do { (void)(duty); } while (0)
     #elif ESP_ARDUINO_VERSION_MAJOR >= 3
       #define BL_SETUP()       ledcAttach(TFT_BL, BL_FREQ, BL_RESOLUTION)
       #define BL_SET(duty)     ledcWrite(TFT_BL, (duty))
@@ -353,7 +357,7 @@ void setup()
     digitalWrite(POWER_HOLD_PIN, HIGH);
   #endif
   
-  #if defined(HAS_SCREEN) && !defined(MARAUDER_POOM) && !defined(MARAUDER_M5STACK_CORE2_AWS) && !defined(MARAUDER_WS_C5_35)
+  #if defined(HAS_SCREEN) && !defined(MARAUDER_POOM) && !defined(MARAUDER_M5STACK_CORE2_AWS) && !defined(MARAUDER_WS_C5_35) && !defined(MARAUDER_WATCH206)
     pinMode(TFT_BL, OUTPUT);
   #endif
 
@@ -368,7 +372,7 @@ void setup()
   #endif
   
   // Preset SPI CS pins to avoid bus conflicts
-  #if defined(HAS_SCREEN) && !defined(MARAUDER_POOM)
+  #if defined(HAS_SCREEN) && !defined(MARAUDER_POOM) && !defined(MARAUDER_WATCH206)
     digitalWrite(TFT_CS, HIGH);
   #endif
   

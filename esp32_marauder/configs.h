@@ -254,7 +254,6 @@
     // Waveshare ESP32-S3-Touch-AMOLED-2.06 watch. CO5300 AMOLED + FT3168 cap
     // touch through WatchDisplay (no TFT_eSPI). No SD, GPS or NeoPixel here.
     #define HAS_BT
-    #define HAS_BUTTONS
     #define HAS_SCREEN
     #define HAS_FULL_SCREEN
     #define HAS_TOUCH
