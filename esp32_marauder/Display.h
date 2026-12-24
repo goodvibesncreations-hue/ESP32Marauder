@@ -18,6 +18,8 @@
 
 #ifdef MARAUDER_POOM
   #include "PoomDisplay.h"
+#elif defined(MARAUDER_WATCH206)
+  #include "WatchDisplay.h"
 #else
   #include <TFT_eSPI.h>
 #endif

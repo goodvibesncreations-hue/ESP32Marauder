@@ -45,6 +45,7 @@
   //#define MARAUDER_M5_NANO_C6
   //#define DUAL_MINI_C5
   //#define MARAUDER_POOM
+  //#define MARAUDER_WATCH206  // Waveshare ESP32-S3-Touch-AMOLED-2.06 watch (NinjaWatch family)
   // Waveshare ESP32-C5-Touch-LCD-3.5 board. Same silicon/panel class as the
   // Pancake V8 (ESP32-C5, ST7796 320x480, FT6336), so reuse Pancake's verified
   // C5 feature + geometry logic and override only this board's differing pins below.
@@ -145,6 +146,8 @@
     #define HARDWARE_NAME "M5 Nano C6"
   #elif defined(MARAUDER_POOM)
     #define HARDWARE_NAME "POOM"
+  #elif defined(MARAUDER_WATCH206)
+    #define HARDWARE_NAME "AMOLED Watch 2.06"
   #else
     #define HARDWARE_NAME "ESP32"
   #endif
@@ -245,6 +248,22 @@
     #define HAS_TOUCH
     #define HAS_CAP_TOUCH
     #define HAS_CORE2_BUTTONS
+  #endif
+
+  #if defined(MARAUDER_WATCH206)
+    // Waveshare ESP32-S3-Touch-AMOLED-2.06 watch. CO5300 AMOLED + FT3168 cap
+    // touch through WatchDisplay (no TFT_eSPI). No SD, GPS or NeoPixel here.
+    #define HAS_BT
+    #define HAS_BUTTONS
+    #define HAS_SCREEN
+    #define HAS_FULL_SCREEN
+    #define HAS_TOUCH
+    #define HAS_CAP_TOUCH
+    #define HAS_BATTERY
+    #define HAS_PSRAM
+    #define HAS_IDF_3
+    #define HAS_NIMBLE_2
+    #define HAS_DIRECT_UPLOAD
   #endif
 
   #if defined(MARAUDER_CARDPUTER) || defined(MARAUDER_CARDPUTER_ADV)
@@ -1165,6 +1184,38 @@
 
   //// DISPLAY DEFINITIONS
   #ifdef HAS_SCREEN
+
+    #if defined(MARAUDER_WATCH206)
+      // Portrait 240x320, drawn through WatchDisplay and scaled onto the
+      // AMOLED. Fonts are the canvas's built-in 6x8 (MENU_FONT NULL), as POOM
+      // does, so no TFT_eSPI free fonts are needed.
+      #define CHAN_PER_PAGE 14
+      #define SCREEN_CHAR_WIDTH 40
+      #define BANNER_TEXT_SIZE 1
+      #define TFT_WIDTH 240
+      #define TFT_HEIGHT 320
+      #define SCREEN_ORIENTATION 0
+      #define SCREEN_WIDTH 240
+      #define SCREEN_HEIGHT 320
+      #define GRAPH_VERT_LIM (SCREEN_HEIGHT / 2 - 1)
+      #define EXT_BUTTON_WIDTH 0
+      #define CHAR_WIDTH 6
+      #define HEIGHT_1 SCREEN_HEIGHT
+      #define WIDTH_1 SCREEN_WIDTH
+      #define STANDARD_FONT_CHAR_LIMIT (SCREEN_WIDTH / 6)
+      #define TEXT_HEIGHT 16
+      #define BOT_FIXED_AREA 0
+      #define TOP_FIXED_AREA 16
+      #define YMAX SCREEN_HEIGHT
+      #ifndef minimum
+      #define minimum(a,b) (((a) < (b)) ? (a) : (b))
+      #endif
+      #define MENU_FONT NULL
+      #define BUTTON_SCREEN_LIMIT 8
+      #define BUTTON_ARRAY_LEN BUTTON_SCREEN_LIMIT
+      #define STATUS_BAR_WIDTH 16
+      #define STATUSBAR_COLOR 0x4A49
+    #endif
 
     #if defined(MARAUDER_M5STACK_CORE2_AWS)
       #define CHAN_PER_PAGE 14
