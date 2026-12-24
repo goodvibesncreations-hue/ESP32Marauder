@@ -258,7 +258,6 @@
     #define HAS_SCREEN
     #define HAS_FULL_SCREEN
     #define HAS_TOUCH
-    #define HAS_CAP_TOUCH
     #define HAS_BATTERY
     #define HAS_PSRAM
     #define HAS_IDF_3
@@ -1215,6 +1214,8 @@
       #define BUTTON_ARRAY_LEN BUTTON_SCREEN_LIMIT
       #define STATUS_BAR_WIDTH 16
       #define STATUSBAR_COLOR 0x4A49
+      #define SCREEN_BUFFER
+      #define MAX_SCREEN_BUFFER 13
     #endif
 
     #if defined(MARAUDER_M5STACK_CORE2_AWS)
