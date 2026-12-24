@@ -117,3 +117,18 @@ jobs:
           name: marauder-watch206
           path: ./esp32_marauder/build/esp32.esp32.esp32s3/esp32_marauder.ino.bin
           if-no-files-found: warn
+
+      - name: Publish firmware.bin for NinjaWatch to fetch
+        if: success() && github.ref_name == 'watch206-port'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The watch's third slot (mar0) is loaded with this. NinjaWatch's
+          # install and its over-Wi-Fi updater fetch it from this stable
+          # release asset. One app image, no bootloader/partitions (those come
+          # from NinjaWatch's own install).
+          cp ./esp32_marauder/build/esp32.esp32.esp32s3/esp32_marauder.ino.bin firmware.bin
+          gh release delete watch206-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create watch206-latest firmware.bin \
+            --title "Marauder watch build (latest)" \
+            --notes "Auto-published from watch206-port for NinjaWatch's third slot. Not a standalone install."
