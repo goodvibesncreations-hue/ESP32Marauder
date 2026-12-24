@@ -523,6 +523,10 @@ void loop()
   currentTime = millis();
   bool mini = false;
 
+  #if defined(MARAUDER_WATCH206)
+    WatchSwitch::tick();   // three clicks of BOOT leave Marauder for the next program
+  #endif
+
   #ifdef SCREEN_BUFFER
     #ifndef HAS_ILI9341
       mini = true;

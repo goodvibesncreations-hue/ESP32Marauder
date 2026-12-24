@@ -154,4 +154,12 @@ class WatchButton {
 
 using TFT_eSPI = WatchDisplay;
 using TFT_eSPI_Button = WatchButton;
+
+// The watch can hold NinjaWatch and Critterlink alongside Marauder, each in
+// its own flash slots. Three quick clicks of the BOOT side button (GPIO0)
+// leave Marauder for the next installed program. Call watchSwitchTick() from
+// loop(); it does nothing unless BOOT is triple-clicked.
+namespace WatchSwitch {
+  void tick();
+}
 #endif  // MARAUDER_WATCH206

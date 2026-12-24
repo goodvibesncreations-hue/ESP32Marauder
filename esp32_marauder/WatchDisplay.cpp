@@ -218,4 +218,76 @@ void WatchButton::drawButton(bool inverted, String long_name) {
 bool WatchButton::contains(int16_t x, int16_t y) const {
   return x >= x_ - w_ / 2 && x < x_ + w_ / 2 && y >= y_ - h_ / 2 && y < y_ + h_ / 2;
 }
+
+// ---- leaving Marauder: three quick clicks of BOOT -------------------------
+#include <Preferences.h>
+#include <esp_ota_ops.h>
+#include <esp_partition.h>
+
+namespace WatchSwitch {
+namespace {
+// The same program table and order NinjaWatch and Critterlink use. From
+// Marauder (mar0), the next installed program is Critterlink, else NinjaWatch.
+struct Prog { const char* key; const char* slots[2]; };
+const Prog PROGS[] = {
+  { "cl", { "app0", "app1" } },   // Critterlink
+  { "nw", { "nw0",  "nw1"  } },   // NinjaWatch
+  { nullptr, { "mar0", nullptr } }, // Marauder (us)
+};
+const int PROG_N = 3;
+
+bool holds(const esp_partition_t* p) {
+  esp_app_desc_t d;
+  return p && esp_ota_get_partition_description(p, &d) == ESP_OK;
+}
+const esp_partition_t* slotOf(const Prog& pg) {
+  char noted[17] = "";
+  if (pg.key) { Preferences n; if (n.begin("nwswitch", true)) { n.getString(pg.key, noted, sizeof noted); n.end(); } }
+  const esp_partition_t* found = nullptr;
+  for (const char* l : pg.slots) {
+    if (!l) continue;
+    const esp_partition_t* q = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_ANY, l);
+    if (!holds(q)) continue;
+    if (noted[0] && strcmp(noted, l) == 0) return q;
+    if (!found) found = q;
+  }
+  return found;
+}
+int runningProg() {
+  const esp_partition_t* run = esp_ota_get_running_partition();
+  if (run) for (int i = 0; i < PROG_N; i++)
+    for (const char* l : PROGS[i].slots)
+      if (l && strcmp(l, run->label) == 0) return i;
+  return 2;  // assume Marauder
+}
+void leave() {
+  const int me = runningProg();
+  for (int step = 1; step < PROG_N; step++) {
+    const esp_partition_t* q = slotOf(PROGS[(me + step) % PROG_N]);
+    if (q && esp_ota_set_boot_partition(q) == ESP_OK) { delay(120); ESP.restart(); }
+  }
+}
+}  // namespace
+
+void tick() {
+  static bool ready = false, was = false;
+  static uint32_t downAt = 0, lastAt = 0;
+  static uint8_t clicks = 0;
+  if (!ready) { pinMode(0, INPUT_PULLUP); ready = true; }
+  const uint32_t now = millis();
+  const bool down = digitalRead(0) == LOW;
+  if (down && !was) downAt = now;
+  if (!down && was) {
+    const uint32_t held = now - downAt;
+    if (held > 30 && held < 600) {
+      clicks = (now - lastAt < 600) ? clicks + 1 : 1;
+      lastAt = now;
+      if (clicks >= 3) { clicks = 0; leave(); }
+    } else {
+      clicks = 0;
+    }
+  }
+  was = down;
+}
+}  // namespace WatchSwitch
 #endif  // MARAUDER_WATCH206
