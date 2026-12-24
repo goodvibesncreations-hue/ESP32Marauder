@@ -6161,6 +6161,10 @@ void MenuFunctions::displayCurrentMenu(int start_index)
     #if defined(MARAUDER_WS_C5_35)
       // Backlight is the I/O expander's PWM register, not a GPIO.
       #define BL_PREVIEW(duty) ws_exio_write(WS_EXIO_PWM_REG, (duty))
+    #elif defined(MARAUDER_WATCH206)
+      // The AMOLED has no backlight pin; brightness is a panel command, not
+      // wired to this preview. No-op for now.
+      #define BL_PREVIEW(duty) ((void)(duty))
     #elif ESP_ARDUINO_VERSION_MAJOR >= 3
       #define BL_PREVIEW(duty) ledcWrite(TFT_BL, (duty))
     #else
