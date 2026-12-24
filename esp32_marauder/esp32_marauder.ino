@@ -161,7 +161,9 @@ ReconMission recon_obj;
   MenuFunctions menu_function_obj;
 #endif
 
-#if defined(HAS_SD) && !defined(HAS_C5_SD)
+#if (defined(HAS_SD) && !defined(HAS_C5_SD)) || defined(MARAUDER_WATCH206)
+  // The watch has no SD slot, but a few code paths reference sd_obj
+  // unconditionally; give them a real object that simply never mounts.
   SDInterface sd_obj;
 #endif
 
