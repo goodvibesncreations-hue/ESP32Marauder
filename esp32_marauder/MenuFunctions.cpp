@@ -848,8 +848,11 @@ void MenuFunctions::main(uint32_t currentTime)
               if (!display_obj.key[b].contains(t_x, t_y)) continue;
               const int idx = this->menu_start_index + b;
               MenuNode node = current_menu->list->get(idx);
-              const bool disabled_setting = node.icon == SETTINGS && node.color == TFTLIGHTGREY;
-              if (!node.selected || disabled_setting) break;   // header / disabled: ignore
+              // node.selected is the *highlight* flag (one row at a time), not
+              // "is tappable" -- regular items default to false -- so do NOT
+              // gate on it. Open whatever was tapped; only a greyed-out setting
+              // row is skipped.
+              if (node.icon == SETTINGS && node.color == TFTLIGHTGREY) break;
               current_menu->selected = idx;
               node.callable();
               x = -1;
