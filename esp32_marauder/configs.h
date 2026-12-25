@@ -257,6 +257,13 @@
     #define HAS_SCREEN
     #define HAS_FULL_SCREEN
     #define HAS_TOUCH
+    // Route the watch through Marauder's full-screen *touch* menu -- the same
+    // code path the 240x320 ILI9341 CYD uses, which is the closest match to the
+    // watch's 240x320 WatchDisplay canvas. Without this the watch falls into
+    // the physical-button / mini-OLED menu (tiny, no touch). The ILI9341
+    // *hardware* bits (resistive calibration, XPT2046) are fenced off for the
+    // watch in Display.cpp; touch is read through WatchDisplay::getTouch.
+    #define HAS_ILI9341
     #define HAS_BATTERY
     #define HAS_PSRAM
     #define HAS_IDF_3

@@ -2,7 +2,7 @@
 #include "BootSplashBitmap.h"
 #include "DisplayLine.h"
 #include "lang_var.h"
-#if defined(HAS_TOUCH) && defined(HAS_ILI9341) && !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH)
+#if defined(HAS_TOUCH) && defined(HAS_ILI9341) && !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH) && !defined(MARAUDER_WATCH206)
   #include <Preferences.h>
 #endif
 
@@ -90,7 +90,16 @@ int8_t Display::menuButton(uint16_t *x, uint16_t *y, bool pressed, bool check_ho
 }
 
 uint8_t Display::updateTouch(uint16_t *x, uint16_t *y, uint16_t threshold) {
-  #ifdef HAS_ILI9341
+  #if defined(MARAUDER_WATCH206)
+    // FT3168 capacitive touch, read + mapped to canvas coords by WatchDisplay.
+    // No calibration, no XPT2046 -- the watch has neither.
+    if (this->headless_mode) return 0;
+    uint16_t tx = 0, ty = 0;
+    if (!this->tft.getTouch(&tx, &ty)) return 0;
+    if (x) *x = tx;
+    if (y) *y = ty;
+    return 1;
+  #elif defined(HAS_ILI9341)
     if (!this->headless_mode) {
       #ifdef HAS_CAP_TOUCH
         // FT6336 capacitive touch: rotation-aware + edge exclusion
@@ -243,7 +252,7 @@ void Display::init() {
 }
 
 void Display::setCalData(bool landscape) {
-  #if !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH)
+  #if !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH) && !defined(MARAUDER_WATCH206)
     if (!landscape) {
       #ifdef TFT_SHIELD
         uint16_t calData[5] = { 275, 3494, 361, 3528, 4 }; // tft.setRotation(0); // Portrait with TFT Shield
@@ -256,7 +265,7 @@ void Display::setCalData(bool landscape) {
         uint16_t calData[5] = { 339, 3470, 237, 3438, 2 }; // tft.setRotation(0); // Portrait with DIY TFT
       #endif
       #ifdef HAS_ILI9341
-        #if defined(HAS_TOUCH) && !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH)
+        #if defined(HAS_TOUCH) && !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH) && !defined(MARAUDER_WATCH206)
           Preferences prefs;
           uint16_t saved[5];
           if (prefs.begin("touchcal", true)) {
@@ -283,7 +292,7 @@ void Display::setCalData(bool landscape) {
         uint16_t calData[5] = { 213, 3469, 320, 3446, 1 }; // Landscape TFT DIY
       #endif
       #ifdef HAS_ILI9341
-        #if defined(HAS_TOUCH) && !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH)
+        #if defined(HAS_TOUCH) && !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH) && !defined(MARAUDER_WATCH206)
           Preferences prefs;
           uint16_t saved[5];
           if (prefs.begin("touchcal", true)) {
@@ -303,7 +312,7 @@ void Display::setCalData(bool landscape) {
 }
 
 bool Display::calibrateTouch() {
-  #if defined(HAS_TOUCH) && defined(HAS_ILI9341) && !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH)
+  #if defined(HAS_TOUCH) && defined(HAS_ILI9341) && !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH) && !defined(MARAUDER_WATCH206)
     const bool landscape = tft.getRotation() & 1;
     const char* key = landscape ? "landscape" : "portrait";
     uint16_t measured[5] = {};
@@ -369,7 +378,7 @@ void Display::RunSetup() {
 
   #ifdef HAS_ILI9341
 
-    #if !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH)
+    #if !defined(HAS_CYD_TOUCH) && !defined(HAS_CAP_TOUCH) && !defined(MARAUDER_WATCH206)
       this->setCalData();
     #endif
 
