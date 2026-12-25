@@ -69,6 +69,13 @@ inline uint16_t wireOf(uint16_t c) { return (uint16_t)((c >> 8) | (c << 8)); }
 
 WatchDisplay::WatchDisplay() {}
 
+namespace WatchBoot {
+void mark(uint16_t color) {
+  s_face.fillScreen(color);
+  delay(600);
+}
+}  // namespace WatchBoot
+
 void WatchDisplay::init() {
   if (s_up) return;
   Serial.println("[watch] WatchDisplay::init start");

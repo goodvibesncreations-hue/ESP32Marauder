@@ -334,16 +334,17 @@ uint32_t currentTime  = 0;
 #endif
 
 #if defined(MARAUDER_WATCH206)
-  // On-screen boot progress: the last stage shown is the one that crashed.
-  #define WMARK(str) do { \
-    display_obj.tft.fillScreen(TFT_BLACK); \
-    display_obj.tft.setTextDatum(MC_DATUM); \
-    display_obj.tft.setTextColor(TFT_WHITE, TFT_BLACK); \
-    display_obj.tft.drawString((const char*)(str), 120, 150, 2); \
-    display_obj.tft.display(true); delay(450); } while (0)
+  // On-screen boot progress by solid colour (fills work even if fonts don't).
+  // Colours in execution order: 1 blue, 2 cyan, 3 green, 4 yellow, 5 orange,
+  // 6 magenta, 7 white. The last colour on the watch is the stage that crashed.
+  extern uint8_t g_wmark_i;
+  static const uint16_t WMARK_COLORS[] = {0x001F,0x07FF,0x07E0,0xFFE0,0xFD20,0xF81F,0xFFFF};
+  #define WMARK(str) do { WatchBoot::mark(WMARK_COLORS[g_wmark_i % 7]); g_wmark_i++; } while (0)
 #else
   #define WMARK(str) do {} while (0)
 #endif
+
+uint8_t g_wmark_i = 0;
 
 void setup()
 {
@@ -422,11 +423,13 @@ void setup()
     display_obj.tft.setTextColor(TFT_WHITE, TFT_BLACK);
   #endif
 
+  WMARK("after-runsetup");
   // Init PWM brightness AFTER display init (so ledcAttach overrides TFT_eSPI's pinMode)
   #ifndef HAS_MINI_SCREEN
     brightnessInit();
     backlightOff();
   #endif
+  WMARK("after-brightness");
 
   #ifdef HAS_SCREEN
     WMARK("splash");

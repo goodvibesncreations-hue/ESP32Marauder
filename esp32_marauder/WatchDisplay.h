@@ -162,4 +162,10 @@ using TFT_eSPI_Button = WatchButton;
 namespace WatchSwitch {
   void tick();
 }
+
+// Boot diagnostic: fill the whole physical panel with a solid colour (fills
+// work even when fonts don't). The last colour seen is the stage that crashed.
+namespace WatchBoot {
+  void mark(uint16_t color);
+}
 #endif  // MARAUDER_WATCH206
