@@ -9,8 +9,11 @@ namespace {
 constexpr int FACE_W = 410, FACE_H = 502;
 constexpr int CANVAS_W = 240, CANVAS_H = 320;   // Marauder's portrait screen
 // Safe rectangle inside the rounded corners (same as NinjaWatch learned).
-constexpr int OUT_W = 348, OUT_X = (FACE_W - OUT_W) / 2;   // 31
-constexpr int OUT_H = 462, OUT_Y = (FACE_H - OUT_H) / 2;   // 20
+// Match NinjaWatch's proven mapping on this exact CO5300 + FT3168: the app is
+// inset left/right (OUT_W wide, centered) but spans the FULL panel height. Any
+// vertical safe-margin here made touch land in the wrong spot, because the
+// FT3168's Y is only well-behaved when mapped across the whole face height.
+constexpr int OUT_W = 376, OUT_X = (FACE_W - OUT_W) / 2;   // 17
 constexpr int ROWS = 16;
 constexpr int I2C_PORT = 0;
 constexpr uint32_t I2C_HZ = 400000;
@@ -101,7 +104,7 @@ void WatchDisplay::init() {
   s_canvas.setTextWrap(false);
   s_canvas.fillScreen(0);
   s_up = s_row != nullptr;
-  Serial.printf("[watch] Marauder display ready: 240x320 canvas, %dx%d safe area\n", OUT_W, OUT_H);
+  Serial.printf("[watch] Marauder display ready: 240x320 canvas, %dx%d (full-height, NinjaWatch mapping)\n", OUT_W, FACE_H);
   display(true);
 }
 
@@ -114,15 +117,15 @@ void WatchDisplay::display(bool force) {
   }
   const uint16_t* buf = (const uint16_t*)s_canvas.getBuffer();   // 240x320 swap565
   s_face.startWrite();
-  for (int y = 0; y < OUT_H; y += ROWS) {
-    const int n = (OUT_H - y) < ROWS ? (OUT_H - y) : ROWS;
+  for (int y = 0; y < FACE_H; y += ROWS) {
+    const int n = (FACE_H - y) < ROWS ? (FACE_H - y) : ROWS;
     for (int r = 0; r < n; r++) {
-      const int cy = (y + r) * CANVAS_H / OUT_H;
+      const int cy = (y + r) * CANVAS_H / FACE_H;   // full-face Y, like NinjaWatch
       const uint16_t* line = buf + (size_t)cy * CANVAS_W;
       uint16_t* o = s_row + r * FACE_W;
       for (int x = 0; x < FACE_W; x++) o[x] = s_srcX[x] < 0 ? 0 : line[s_srcX[x]];
     }
-    s_face.pushImage(0, OUT_Y + y, FACE_W, n, reinterpret_cast<const lgfx::swap565_t*>(s_row));
+    s_face.pushImage(0, y, FACE_W, n, reinterpret_cast<const lgfx::swap565_t*>(s_row));
   }
   s_face.endWrite();
   dirty_ = false;
@@ -195,9 +198,9 @@ bool WatchDisplay::getTouch(uint16_t *x, uint16_t *y, uint16_t) {
   if (!s_up) return false;
   lgfx::touch_point_t tp;
   if (!s_face.getTouch(&tp, 1)) return false;
-  if (tp.x < OUT_X || tp.x >= OUT_X + OUT_W || tp.y < OUT_Y || tp.y >= OUT_Y + OUT_H) return false;
+  if (tp.x < OUT_X || tp.x >= OUT_X + OUT_W) return false;   // reject the side margins only
   int cx = (tp.x - OUT_X) * CANVAS_W / OUT_W;
-  int cy = (tp.y - OUT_Y) * CANVAS_H / OUT_H;
+  int cy = tp.y * CANVAS_H / FACE_H;                         // full-face Y, like NinjaWatch
   if (cx < 0) cx = 0; if (cx > CANVAS_W - 1) cx = CANVAS_W - 1;
   if (cy < 0) cy = 0; if (cy > CANVAS_H - 1) cy = CANVAS_H - 1;
   if (x) *x = (uint16_t)cx;

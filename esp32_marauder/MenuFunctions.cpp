@@ -835,17 +835,24 @@ void MenuFunctions::main(uint32_t currentTime)
         // misses every item falls through to the thirds model below, so menus
         // longer than one screen can still be scrolled from the edges.
         {
+          // Act on RELEASE using the last stable coordinate, not on touch-down:
+          // the FT3168's first reading at the instant of contact is often stale
+          // (old or 0,0), so a down-edge hit-test missed at random. While the
+          // finger is down we remember where it is; when it lifts we pick the
+          // item under that last position.
           static bool w_was_pressed = false;
-          const bool w_edge = pressed && !w_was_pressed;   // rising edge = fresh tap
+          static uint16_t w_lx = 0, w_ly = 0;
+          if (pressed) { w_lx = t_x; w_ly = t_y; }
+          const bool w_released = (!pressed && w_was_pressed);
           w_was_pressed = pressed;
-          if (w_edge &&
+          if (w_released &&
               (wifi_scan_obj.currentScanMode == WIFI_SCAN_OFF ||
                wifi_scan_obj.currentScanMode == WIFI_CONNECTED)) {
             const int total = current_menu->list->size();
             int vis = BUTTON_SCREEN_LIMIT;
             if (vis > total - this->menu_start_index) vis = total - this->menu_start_index;
             for (int b = 0; b < vis; b++) {
-              if (!display_obj.key[b].contains(t_x, t_y)) continue;
+              if (!display_obj.key[b].contains(w_lx, w_ly)) continue;
               const int idx = this->menu_start_index + b;
               MenuNode node = current_menu->list->get(idx);
               // node.selected is the *highlight* flag (one row at a time), not
