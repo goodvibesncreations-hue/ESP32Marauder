@@ -827,6 +827,39 @@ void MenuFunctions::main(uint32_t currentTime)
         }
       }*/
 
+      #if defined(MARAUDER_WATCH206)
+        // Tap-to-select for the watch touchscreen. A tap directly on a visible
+        // menu item selects and opens it, instead of the CYD's "tap the top/
+        // middle/bottom third of the screen" model (which, with the item list
+        // sitting in the top third, read every tap as a scroll). A tap that
+        // misses every item falls through to the thirds model below, so menus
+        // longer than one screen can still be scrolled from the edges.
+        {
+          static bool w_was_pressed = false;
+          const bool w_edge = pressed && !w_was_pressed;   // rising edge = fresh tap
+          w_was_pressed = pressed;
+          if (w_edge &&
+              (wifi_scan_obj.currentScanMode == WIFI_SCAN_OFF ||
+               wifi_scan_obj.currentScanMode == WIFI_CONNECTED)) {
+            const int total = current_menu->list->size();
+            int vis = BUTTON_SCREEN_LIMIT;
+            if (vis > total - this->menu_start_index) vis = total - this->menu_start_index;
+            for (int b = 0; b < vis; b++) {
+              if (!display_obj.key[b].contains(t_x, t_y)) continue;
+              const int idx = this->menu_start_index + b;
+              MenuNode node = current_menu->list->get(idx);
+              const bool disabled_setting = node.icon == SETTINGS && node.color == TFTLIGHTGREY;
+              if (!node.selected || disabled_setting) break;   // header / disabled: ignore
+              current_menu->selected = idx;
+              node.callable();
+              x = -1;
+              y = -1;
+              return;
+            }
+          }
+        }
+      #endif
+
       // Detect up, down, select
       int8_t menu_button;
       const bool menu_navigation_active =

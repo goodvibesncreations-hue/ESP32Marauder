@@ -2529,15 +2529,15 @@
     #define BANNER_TIME 100
     #define COMMAND_PREFIX "!"
     #define KEY_X (SCREEN_WIDTH / 2)
-    #define KEY_Y 44
+    #define KEY_Y 46
     #define KEY_W SCREEN_WIDTH
-    #define KEY_H 24
+    #define KEY_H 30            // taller rows: bigger tap targets, readable at 1.45x scale
     #define KEY_SPACING_X 0
-    #define KEY_SPACING_Y 1
-    #define KEY_TEXTSIZE 1
-    #define ICON_W 22
-    #define ICON_H 22
-    #define BUTTON_PADDING 28
+    #define KEY_SPACING_Y 3
+    #define KEY_TEXTSIZE 2      // 8 rows * 33 + 46 = 310 < 320, still fits a full screen
+    #define ICON_W 24
+    #define ICON_H 24
+    #define BUTTON_PADDING 34
   #endif
 
   #if defined(MARAUDER_M5STACK_CORE2_AWS)
