@@ -71,16 +71,37 @@ WatchDisplay::WatchDisplay() {}
 
 void WatchDisplay::init() {
   if (s_up) return;
+  Serial.println("[watch] WatchDisplay::init start");
   for (int x = 0; x < FACE_W; x++)
     s_srcX[x] = (x < OUT_X || x >= OUT_X + OUT_W) ? -1 : (int16_t)((x - OUT_X) * CANVAS_W / OUT_W);
   s_row = (uint16_t*)heap_caps_malloc((size_t)FACE_W * ROWS * 2, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
-  if (!s_face.init()) { Serial.println("[watch] CO5300 init failed"); return; }
+  Serial.printf("[watch] row buffer %s\n", s_row ? "ok" : "FAILED");
+  if (!s_face.init()) { Serial.println("[watch] CO5300 init FAILED"); return; }
+  Serial.println("[watch] CO5300 init ok");
   s_face.setRotation(0);
   s_face.fillScreen(0);
   s_face.setBrightness(180);
+  // Bright boot marker straight to the panel (not via the sprite): if you see
+  // a red MARAUDER flash when switching in, the screen driver works and any
+  // crash is later. If it stays black, the screen or something before this is
+  // the problem.
+  s_face.fillScreen(s_face.color565(180, 0, 0));
+  s_face.setTextColor(0xFFFF);
+  s_face.setTextDatum(lgfx::middle_center);
+  s_face.setFont(&fonts::Font4);
+  s_face.drawString("MARAUDER", FACE_W / 2, FACE_H / 2 - 20);
+  s_face.setFont(&fonts::Font2);
+  s_face.drawString("watch build booting", FACE_W / 2, FACE_H / 2 + 30);
+  delay(1500);
   s_canvas.setColorDepth(16);
   s_canvas.setPsram(true);
-  s_canvas.createSprite(CANVAS_W, CANVAS_H);
+  const bool made = s_canvas.createSprite(CANVAS_W, CANVAS_H);
+  Serial.printf("[watch] canvas %s (buffer %p)\n", made ? "ok" : "FAILED", s_canvas.getBuffer());
+  if (!made || !s_canvas.getBuffer()) {
+    // No drawing surface: keep the marker up rather than crash in present().
+    Serial.println("[watch] no canvas -- Marauder cannot draw on this watch");
+    return;
+  }
   s_canvas.setFont(&fonts::Font0);     // 6x8, matches Marauder's text metrics
   s_canvas.setTextWrap(false);
   s_canvas.fillScreen(0);
