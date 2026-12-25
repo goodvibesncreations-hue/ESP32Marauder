@@ -571,7 +571,19 @@ void MenuFunctions::main(uint32_t currentTime)
         }
       #endif
       // Stop the current scan
-      if ((wifi_scan_obj.currentScanMode == WIFI_SCAN_SAE_COMMIT) ||
+      if (
+#if defined(MARAUDER_WATCH206)
+          // The watch has no physical buttons, so the packet-monitor views
+          // (Raw Capture, Packet Monitor, EAPOL, Channel Analyzer, Packet Rate)
+          // -- normally exited with a button -- would trap the user. Let a tap
+          // anywhere stop them and return to the menu.
+          (wifi_scan_obj.currentScanMode == WIFI_SCAN_RAW_CAPTURE) ||
+          (wifi_scan_obj.currentScanMode == WIFI_PACKET_MONITOR) ||
+          (wifi_scan_obj.currentScanMode == WIFI_SCAN_EAPOL) ||
+          (wifi_scan_obj.currentScanMode == WIFI_SCAN_CHAN_ANALYZER) ||
+          (wifi_scan_obj.currentScanMode == WIFI_SCAN_PACKET_RATE) ||
+#endif
+          (wifi_scan_obj.currentScanMode == WIFI_SCAN_SAE_COMMIT) ||
           (wifi_scan_obj.currentScanMode == WIFI_SCAN_DETECT_FOLLOW) ||
           (wifi_scan_obj.currentScanMode == WIFI_SCAN_STATION_WAR_DRIVE) ||
           (wifi_scan_obj.currentScanMode == WIFI_SCAN_STATION) ||
