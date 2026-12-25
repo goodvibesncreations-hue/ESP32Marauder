@@ -573,15 +573,14 @@ void MenuFunctions::main(uint32_t currentTime)
       // Stop the current scan
       if (
 #if defined(MARAUDER_WATCH206)
-          // The watch has no physical buttons, so the packet-monitor views
-          // (Raw Capture, Packet Monitor, EAPOL, Channel Analyzer, Packet Rate)
-          // -- normally exited with a button -- would trap the user. Let a tap
-          // anywhere stop them and return to the menu.
-          (wifi_scan_obj.currentScanMode == WIFI_SCAN_RAW_CAPTURE) ||
-          (wifi_scan_obj.currentScanMode == WIFI_PACKET_MONITOR) ||
-          (wifi_scan_obj.currentScanMode == WIFI_SCAN_EAPOL) ||
-          (wifi_scan_obj.currentScanMode == WIFI_SCAN_CHAN_ANALYZER) ||
-          (wifi_scan_obj.currentScanMode == WIFI_SCAN_PACKET_RATE) ||
+          // The watch has no physical buttons. Many sniffer/monitor views
+          // (Raw Capture, Beacon Sniffer, Packet Monitor, analyzers, ...) are
+          // normally exited with a button, so on the watch they would trap the
+          // user with no way out. Anything that reached here is a running scan
+          // the gate above deemed interruptible (it already excludes OFF,
+          // CONNECTED, updates, info and GPS views), so a tap stops ANY of them
+          // and returns to the menu.
+          true ||
 #endif
           (wifi_scan_obj.currentScanMode == WIFI_SCAN_SAE_COMMIT) ||
           (wifi_scan_obj.currentScanMode == WIFI_SCAN_DETECT_FOLLOW) ||
