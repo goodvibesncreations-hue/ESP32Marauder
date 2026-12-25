@@ -333,6 +333,18 @@ uint32_t currentTime  = 0;
   SDInterface sd_obj = SDInterface(&sharedSPI, SD_CS);
 #endif
 
+#if defined(MARAUDER_WATCH206)
+  // On-screen boot progress: the last stage shown is the one that crashed.
+  #define WMARK(str) do { \
+    display_obj.tft.fillScreen(TFT_BLACK); \
+    display_obj.tft.setTextDatum(MC_DATUM); \
+    display_obj.tft.setTextColor(TFT_WHITE, TFT_BLACK); \
+    display_obj.tft.drawString((const char*)(str), 120, 150, 2); \
+    display_obj.tft.display(true); delay(450); } while (0)
+#else
+  #define WMARK(str) do {} while (0)
+#endif
+
 void setup()
 {
   randomSeed(esp_random());
@@ -417,7 +429,8 @@ void setup()
   #endif
 
   #ifdef HAS_SCREEN
-    display_obj.drawBootSplash();
+    WMARK("splash");
+  display_obj.drawBootSplash();
   #endif
 
 
@@ -442,6 +455,7 @@ void setup()
     #endif
   #endif
 
+  WMARK("settings");
   settings_obj.begin();
 
   const char* type = settings_obj.getSettingType("wu");
@@ -460,6 +474,7 @@ void setup()
     #endif
   #endif
 
+  WMARK("wifi");
   wifi_scan_obj.RunSetup();
 
   #ifdef HAS_T_DONGLE_DISPLAY
@@ -499,7 +514,8 @@ void setup()
     #if defined(MARAUDER_CARDPUTER) || defined(MARAUDER_CARDPUTER_ADV)
       display_obj.clearScreen();
     #endif
-    menu_function_obj.RunSetup();
+    WMARK("menu");
+  menu_function_obj.RunSetup();
   #endif
 
   /*char ssidBuf[64] = {0};  // or prefill with existing SSID
@@ -514,6 +530,7 @@ void setup()
 
   wifi_scan_obj.StartScan(WIFI_SCAN_OFF);
   
+  WMARK("cli");
   cli_obj.RunSetup();
 }
 

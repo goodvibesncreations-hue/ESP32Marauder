@@ -92,7 +92,8 @@ void WatchDisplay::init() {
   s_face.drawString("MARAUDER", FACE_W / 2, FACE_H / 2 - 20);
   s_face.setFont(&fonts::Font2);
   s_face.drawString("watch build booting", FACE_W / 2, FACE_H / 2 + 30);
-  delay(1500);
+  delay(1200);
+  s_face.fillScreen(0);   // clear the red so the margins are black from here
   s_canvas.setColorDepth(16);
   s_canvas.setPsram(true);
   const bool made = s_canvas.createSprite(CANVAS_W, CANVAS_H);
