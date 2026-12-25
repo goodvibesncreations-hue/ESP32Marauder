@@ -20,7 +20,7 @@ jobs:
     env:
       IDF_VER: "3.3.4"
       NIMBLE_VER: "2.3.8"
-      FQBN: "esp32:esp32:esp32s3:PartitionScheme=min_spiffs,FlashSize=16M,PSRAM=enabled"
+      FQBN: "esp32:esp32:esp32s3:PSRAM=opi,FlashMode=qio,FlashSize=16M,PartitionScheme=min_spiffs,CDCOnBoot=cdc,USBMode=hwcdc"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
