@@ -88,19 +88,6 @@ void WatchDisplay::init() {
   s_face.setRotation(0);
   s_face.fillScreen(0);
   s_face.setBrightness(180);
-  // Bright boot marker straight to the panel (not via the sprite): if you see
-  // a red MARAUDER flash when switching in, the screen driver works and any
-  // crash is later. If it stays black, the screen or something before this is
-  // the problem.
-  s_face.fillScreen(s_face.color565(180, 0, 0));
-  s_face.setTextColor(0xFFFF);
-  s_face.setTextDatum(lgfx::middle_center);
-  s_face.setFont(&fonts::Font4);
-  s_face.drawString("MARAUDER", FACE_W / 2, FACE_H / 2 - 20);
-  s_face.setFont(&fonts::Font2);
-  s_face.drawString("watch build booting", FACE_W / 2, FACE_H / 2 + 30);
-  delay(1200);
-  s_face.fillScreen(0);   // clear the red so the margins are black from here
   s_canvas.setColorDepth(16);
   s_canvas.setPsram(true);
   const bool made = s_canvas.createSprite(CANVAS_W, CANVAS_H);

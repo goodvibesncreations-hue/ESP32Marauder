@@ -337,14 +337,10 @@ uint32_t currentTime  = 0;
   // On-screen boot progress by solid colour (fills work even if fonts don't).
   // Colours in execution order: 1 blue, 2 cyan, 3 green, 4 yellow, 5 orange,
   // 6 magenta, 7 white. The last colour on the watch is the stage that crashed.
-  extern uint8_t g_wmark_i;
-  static const uint16_t WMARK_COLORS[] = {0x001F,0x07FF,0x07E0,0xFFE0,0xFD20,0xF81F,0xFFFF};
-  #define WMARK(str) do { WatchBoot::mark(WMARK_COLORS[g_wmark_i % 7]); g_wmark_i++; } while (0)
+  #define WMARK(str) do {} while (0)
 #else
   #define WMARK(str) do {} while (0)
 #endif
-
-uint8_t g_wmark_i = 0;
 
 void setup()
 {
@@ -611,7 +607,7 @@ void loop()
     led_obj.main(currentTime);
   #endif
 
-  #ifdef MARAUDER_POOM
+  #if defined(MARAUDER_POOM) || defined(MARAUDER_WATCH206)
     display_obj.tft.display();
   #endif
 
