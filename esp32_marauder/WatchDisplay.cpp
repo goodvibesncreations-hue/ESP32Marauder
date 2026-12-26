@@ -348,9 +348,10 @@ void tick() {
   const bool down = digitalRead(0) == LOW;
   if (down && !was) { downAt = now; longFired = false; }
   if (down && was && !longFired && (now - downAt) > 1200) {
-    // A long hold (not a click) toggles the diagnostics overlay.
-    extern bool g_watchDiag;
-    g_watchDiag = !g_watchDiag;
+    // A long hold (not a click) toggles the diagnostics overlay. g_watchDiag is
+    // the file-scope global defined at the top of this file, not a member of
+    // this namespace -- qualify it so the linker finds the right symbol.
+    ::g_watchDiag = !::g_watchDiag;
     longFired = true;
     clicks = 0;
   }
