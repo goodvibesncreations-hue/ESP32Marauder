@@ -6,6 +6,8 @@
 #include <LovyanGFX.hpp>
 #include <esp_heap_caps.h>
 #include <esp_system.h>
+#include <esp_attr.h>       // RTC_NOINIT_ATTR for the crash-surviving breadcrumb
+#include <string.h>
 #include <Preferences.h>    // shared "nwdiag" NVS crumb for NinjaWatch Diagnostics
 
 // --- watch diagnostics overlay (long-press BOOT to toggle) ------------------
@@ -21,6 +23,20 @@ int16_t  g_watchHit = -2;              // last menu tap: row index; -1 miss; -2 
 // MenuFunctions::main happens to run during the scan, but BOOT is polled every
 // loop iteration -- the same path the triple-click program-switch already uses.
 volatile bool g_watchStopScan = false;
+
+// Crash-surviving breadcrumb. RTC_NOINIT RAM keeps its value across a panic
+// reboot (it is cleared only by a full power-off), so the tag Marauder last
+// wrote before it died is still here on the next boot. init() reads it and,
+// when the reset was a crash, publishes it to NinjaWatch's Diagnostics as the
+// exact screen/menu that crashed -- the same idea as NinjaWatch's own BlackBox.
+RTC_NOINIT_ATTR static uint32_t s_whereMagic;
+RTC_NOINIT_ATTR static char     s_whereTag[24];
+void watchWhere(const char* tag) {
+  s_whereMagic = 0x7A7C0DE5;
+  if (!tag) tag = "?";
+  strncpy(s_whereTag, tag, sizeof(s_whereTag) - 1);
+  s_whereTag[sizeof(s_whereTag) - 1] = 0;
+}
 
 // Note what Marauder is doing into the shared "nwdiag" NVS (current scan mode
 // and free heap), so if it hangs there NinjaWatch's Diagnostics shows the last
@@ -133,6 +149,15 @@ void WatchDisplay::init() {
       d.putUInt("mboot", bn);
       d.putString("mrst", g_watchReset);
       d.putString("mver", MARAUDER_VERSION);
+      // If this boot followed a crash, publish the breadcrumb the dying session
+      // left in RTC RAM -- the exact screen/menu it was on. Cleared otherwise so
+      // a stale location never shows next to a clean boot.
+      const bool crashed = !strcmp(g_watchReset, "PANIC") ||
+                           strstr(g_watchReset, "WDT") ||
+                           !strcmp(g_watchReset, "BROWN");
+      const char* where = (crashed && s_whereMagic == 0x7A7C0DE5 && s_whereTag[0])
+                          ? s_whereTag : "";
+      d.putString("mwhere", where);
       d.end();
     }
   }

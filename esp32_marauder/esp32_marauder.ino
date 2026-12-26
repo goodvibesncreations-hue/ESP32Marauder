@@ -561,6 +561,20 @@ void loop()
         s_diagScan = wifi_scan_obj.currentScanMode;
         watchDiagNote(s_diagScan);
       }
+      // Drop a crash-surviving breadcrumb every loop: the exact menu when idle,
+      // or the scan mode when one is running. Cheap (RTC RAM, no flash). If
+      // Marauder panics, init() surfaces this to NinjaWatch Diagnostics so we
+      // see which screen died instead of only the coarse "idle/menu".
+      if (wifi_scan_obj.currentScanMode == WIFI_SCAN_OFF) {
+        const char* mn = (menu_function_obj.current_menu &&
+                          menu_function_obj.current_menu->name.length())
+                         ? menu_function_obj.current_menu->name.c_str() : "menu";
+        watchWhere(mn);
+      } else {
+        char tag[24];
+        snprintf(tag, sizeof(tag), "scan:%u", wifi_scan_obj.currentScanMode);
+        watchWhere(tag);
+      }
     }
   #endif
 

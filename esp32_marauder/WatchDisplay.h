@@ -168,6 +168,11 @@ void watchDiagNote(uint8_t scanMode);
 // which otherwise trap the user because touch is sampled too rarely mid-scan.
 extern volatile bool g_watchStopScan;
 
+// Record a crash-surviving breadcrumb (the current screen/menu). Kept in RTC
+// RAM across a panic reboot; surfaced by init() on the next boot when the reset
+// was a crash, so NinjaWatch Diagnostics can show exactly where Marauder died.
+void watchWhere(const char* tag);
+
 namespace WatchSwitch {
   void tick();
 }
