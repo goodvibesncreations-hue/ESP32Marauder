@@ -541,6 +541,15 @@ void loop()
 
   #if defined(MARAUDER_WATCH206)
     WatchSwitch::tick();   // three clicks of BOOT leave Marauder for the next program
+    {
+      // Note the scan mode to shared NVS when it changes, so a hang in a scan
+      // shows up in NinjaWatch's Diagnostics as the last thing Marauder was on.
+      static uint8_t s_diagScan = 255;
+      if (wifi_scan_obj.currentScanMode != s_diagScan) {
+        s_diagScan = wifi_scan_obj.currentScanMode;
+        watchDiagNote(s_diagScan);
+      }
+    }
   #endif
 
   #ifdef SCREEN_BUFFER

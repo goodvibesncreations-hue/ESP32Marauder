@@ -159,6 +159,10 @@ using TFT_eSPI_Button = WatchButton;
 // its own flash slots. Three quick clicks of the BOOT side button (GPIO0)
 // leave Marauder for the next installed program. Call watchSwitchTick() from
 // loop(); it does nothing unless BOOT is triple-clicked.
+// Record the current scan mode + heap into shared "nwdiag" NVS for NinjaWatch's
+// Diagnostics screen. Call when the scan mode changes.
+void watchDiagNote(uint8_t scanMode);
+
 namespace WatchSwitch {
   void tick();
 }

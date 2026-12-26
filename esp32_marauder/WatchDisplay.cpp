@@ -6,6 +6,7 @@
 #include <LovyanGFX.hpp>
 #include <esp_heap_caps.h>
 #include <esp_system.h>
+#include <Preferences.h>    // shared "nwdiag" NVS crumb for NinjaWatch Diagnostics
 
 // --- watch diagnostics overlay (long-press BOOT to toggle) ------------------
 // External linkage so WatchSwitch (toggle), getTouch (live coords) and
@@ -14,6 +15,19 @@ bool     g_watchDiag = false;
 char     g_watchReset[16] = "?";       // why the watch last rebooted
 uint16_t g_watchTX = 0, g_watchTY = 0; // last touch, in canvas coords
 int16_t  g_watchHit = -2;              // last menu tap: row index; -1 miss; -2 none
+
+// Note what Marauder is doing into the shared "nwdiag" NVS (current scan mode
+// and free heap), so if it hangs there NinjaWatch's Diagnostics shows the last
+// thing it was on. Called only when the scan mode changes, so NVS writes stay
+// infrequent.
+void watchDiagNote(uint8_t scanMode) {
+  Preferences d;
+  if (d.begin("nwdiag", false)) {
+    d.putUChar("mmode", scanMode);
+    d.putUInt("mheap", ESP.getFreeHeap());
+    d.end();
+  }
+}
 
 namespace {
 constexpr int FACE_W = 410, FACE_H = 502;
@@ -103,6 +117,19 @@ void WatchDisplay::init() {
     default:               strcpy(g_watchReset, "other");   break;
   }
   Serial.printf("[watch] reset reason: %s\n", g_watchReset);
+  // Crash crumb into the shared "nwdiag" NVS, so NinjaWatch's Diagnostics
+  // screen can show how Marauder last died even after it reboots into itself.
+  // reason here is how the PREVIOUS Marauder boot ended (PANIC/WDT = a crash).
+  {
+    Preferences d;
+    if (d.begin("nwdiag", false)) {
+      uint16_t bn = d.getUShort("mboot", 0) + 1;
+      d.putUShort("mboot", bn);
+      d.putString("mrst", g_watchReset);
+      d.putString("mver", MARAUDER_VERSION);
+      d.end();
+    }
+  }
   Serial.println("[watch] WatchDisplay::init start");
   for (int x = 0; x < FACE_W; x++)
     s_srcX[x] = (x < OUT_X || x >= OUT_X + OUT_W) ? -1 : (int16_t)((x - OUT_X) * CANVAS_W / OUT_W);
