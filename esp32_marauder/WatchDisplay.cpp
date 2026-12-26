@@ -230,8 +230,17 @@ void WatchButton::drawButton(bool inverted, String long_name) {
   gfx_->drawRoundRect(x, y, w_, h_, 4, outline_);
   const String &s = long_name.length() ? long_name : label_;
   gfx_->setTextColor(txt, fill);
+#if defined(MARAUDER_WATCH206)
+  // Left-align the label just right of the icon strip. Centering it (the old
+  // behaviour) placed the middle of the word over the button centre, so with a
+  // left label offset the first letters slid under the icon drawn at x=0 --
+  // "Bluetooth" showed as "ooth". 28px clears the 24px icon.
+  gfx_->setTextDatum(ML_DATUM);
+  gfx_->drawString(s, x + 28, y_, text_size_);
+#else
   gfx_->setTextDatum(MC_DATUM);
   gfx_->drawString(s, x_ + label_dx_, y_ + label_dy_, text_size_);
+#endif
   gfx_->setTextDatum(TL_DATUM);
 }
 bool WatchButton::contains(int16_t x, int16_t y) const {
