@@ -861,12 +861,15 @@ void MenuFunctions::main(uint32_t currentTime)
           w_was_pressed = pressed;
           if (in_menu) {
             if (w_released) {
+              extern int16_t g_watchHit;   // diag overlay: which row the tap hit
+              g_watchHit = -1;             // assume miss until a row claims it
               const int total = current_menu->list->size();
               int vis = BUTTON_SCREEN_LIMIT;
               if (vis > total - this->menu_start_index) vis = total - this->menu_start_index;
               for (int b = 0; b < vis; b++) {
                 if (!display_obj.key[b].contains(w_lx, w_ly)) continue;
                 const int idx = this->menu_start_index + b;
+                g_watchHit = (int16_t)idx;
                 MenuNode node = current_menu->list->get(idx);
                 // node.selected is the *highlight* flag (one row at a time),
                 // not "is tappable" -- regular items default to false -- so do

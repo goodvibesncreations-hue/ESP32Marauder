@@ -1,9 +1,19 @@
 // WatchDisplay -- see WatchDisplay.h.
 #if defined(MARAUDER_WATCH206)
 #include "WatchDisplay.h"
+#include "configs.h"          // MARAUDER_VERSION for the diag overlay
 #define LGFX_USE_V1
 #include <LovyanGFX.hpp>
 #include <esp_heap_caps.h>
+#include <esp_system.h>
+
+// --- watch diagnostics overlay (long-press BOOT to toggle) ------------------
+// External linkage so WatchSwitch (toggle), getTouch (live coords) and
+// MenuFunctions (last tapped row) can all feed it.
+bool     g_watchDiag = false;
+char     g_watchReset[16] = "?";       // why the watch last rebooted
+uint16_t g_watchTX = 0, g_watchTY = 0; // last touch, in canvas coords
+int16_t  g_watchHit = -2;              // last menu tap: row index; -1 miss; -2 none
 
 namespace {
 constexpr int FACE_W = 410, FACE_H = 502;
@@ -81,6 +91,18 @@ void mark(uint16_t color) {
 
 void WatchDisplay::init() {
   if (s_up) return;
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:  strcpy(g_watchReset, "power");   break;
+    case ESP_RST_SW:       strcpy(g_watchReset, "sw");      break;  // normal restart / OTA
+    case ESP_RST_PANIC:    strcpy(g_watchReset, "PANIC");   break;  // a crash
+    case ESP_RST_INT_WDT:  strcpy(g_watchReset, "INT_WDT"); break;
+    case ESP_RST_TASK_WDT: strcpy(g_watchReset, "TASK_WDT");break;  // a hang
+    case ESP_RST_WDT:      strcpy(g_watchReset, "WDT");     break;
+    case ESP_RST_BROWNOUT: strcpy(g_watchReset, "BROWN");   break;  // power sag
+    case ESP_RST_DEEPSLEEP:strcpy(g_watchReset, "sleep");   break;
+    default:               strcpy(g_watchReset, "other");   break;
+  }
+  Serial.printf("[watch] reset reason: %s\n", g_watchReset);
   Serial.println("[watch] WatchDisplay::init start");
   for (int x = 0; x < FACE_W; x++)
     s_srcX[x] = (x < OUT_X || x >= OUT_X + OUT_W) ? -1 : (int16_t)((x - OUT_X) * CANVAS_W / OUT_W);
@@ -112,7 +134,7 @@ void WatchDisplay::display(bool force) {
   if (!s_up) return;
   const uint32_t now = millis();
   if (!force) {
-    if (!dirty_) return;
+    if (!dirty_ && !g_watchDiag) return;   // keep the diag overlay live
     if (now - last_flush_ms_ < 33) return;
   }
   const uint16_t* buf = (const uint16_t*)s_canvas.getBuffer();   // 240x320 swap565
@@ -128,6 +150,24 @@ void WatchDisplay::display(bool force) {
     s_face.pushImage(0, y, FACE_W, n, reinterpret_cast<const lgfx::swap565_t*>(s_row));
   }
   s_face.endWrite();
+  if (g_watchDiag) {
+    // A small overlay straight on the panel (survives one frame, redrawn each
+    // flush). rst: why we last rebooted (PANIC/WDT = a crash/hang). heap/ps:
+    // free memory. tap/hit: the last touch's canvas coords and which menu row
+    // it landed on (-1 = hit no row), so a dead button shows up at a glance.
+    s_face.setFont(&fonts::Font0);
+    s_face.setTextDatum(lgfx::top_left);
+    s_face.fillRect(OUT_X, 34, OUT_W, 40, 0x0000);
+    s_face.setTextColor(0x07E0, 0x0000);
+    char ln[40];
+    snprintf(ln, sizeof ln, "%s rst:%s", MARAUDER_VERSION, g_watchReset);
+    s_face.drawString(ln, OUT_X + 4, 35);
+    snprintf(ln, sizeof ln, "heap%uk ps%uk",
+             (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getFreePsram() / 1024));
+    s_face.drawString(ln, OUT_X + 4, 47);
+    snprintf(ln, sizeof ln, "tap %u,%u hit%d", g_watchTX, g_watchTY, g_watchHit);
+    s_face.drawString(ln, OUT_X + 4, 59);
+  }
   dirty_ = false;
   last_flush_ms_ = now;
 }
@@ -203,6 +243,7 @@ bool WatchDisplay::getTouch(uint16_t *x, uint16_t *y, uint16_t) {
   int cy = tp.y * CANVAS_H / FACE_H;                         // full-face Y, like NinjaWatch
   if (cx < 0) cx = 0; if (cx > CANVAS_W - 1) cx = CANVAS_W - 1;
   if (cy < 0) cy = 0; if (cy > CANVAS_H - 1) cy = CANVAS_H - 1;
+  g_watchTX = (uint16_t)cx; g_watchTY = (uint16_t)cy;   // for the diag overlay
   if (x) *x = (uint16_t)cx;
   if (y) *y = (uint16_t)cy;
   return true;
@@ -301,13 +342,23 @@ void tick() {
   static bool ready = false, was = false;
   static uint32_t downAt = 0, lastAt = 0;
   static uint8_t clicks = 0;
+  static bool longFired = false;
   if (!ready) { pinMode(0, INPUT_PULLUP); ready = true; }
   const uint32_t now = millis();
   const bool down = digitalRead(0) == LOW;
-  if (down && !was) downAt = now;
+  if (down && !was) { downAt = now; longFired = false; }
+  if (down && was && !longFired && (now - downAt) > 1200) {
+    // A long hold (not a click) toggles the diagnostics overlay.
+    extern bool g_watchDiag;
+    g_watchDiag = !g_watchDiag;
+    longFired = true;
+    clicks = 0;
+  }
   if (!down && was) {
     const uint32_t held = now - downAt;
-    if (held > 30 && held < 600) {
+    if (longFired) {
+      // the long-press already acted; the release is not a click
+    } else if (held > 30 && held < 600) {
       clicks = (now - lastAt < 600) ? clicks + 1 : 1;
       lastAt = now;
       if (clicks >= 3) { clicks = 0; leave(); }
