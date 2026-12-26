@@ -123,8 +123,8 @@ void WatchDisplay::init() {
   {
     Preferences d;
     if (d.begin("nwdiag", false)) {
-      uint16_t bn = d.getUShort("mboot", 0) + 1;
-      d.putUShort("mboot", bn);
+      uint32_t bn = d.getUInt("mboot", 0) + 1;
+      d.putUInt("mboot", bn);
       d.putString("mrst", g_watchReset);
       d.putString("mver", MARAUDER_VERSION);
       d.end();
