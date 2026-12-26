@@ -15,6 +15,12 @@ bool     g_watchDiag = false;
 char     g_watchReset[16] = "?";       // why the watch last rebooted
 uint16_t g_watchTX = 0, g_watchTY = 0; // last touch, in canvas coords
 int16_t  g_watchHit = -2;              // last menu tap: row index; -1 miss; -2 none
+// Set by a deliberate BOOT double-click (see WatchSwitch::tick). The main loop
+// consumes it to stop whatever scan is running and return to the Marauder menu.
+// The watch has no other reliable way out of a scan: touch is only sampled when
+// MenuFunctions::main happens to run during the scan, but BOOT is polled every
+// loop iteration -- the same path the triple-click program-switch already uses.
+volatile bool g_watchStopScan = false;
 
 // Note what Marauder is doing into the shared "nwdiag" NVS (current scan mode
 // and free heap), so if it hangs there NinjaWatch's Diagnostics shows the last
@@ -393,6 +399,14 @@ void tick() {
     } else {
       clicks = 0;
     }
+  }
+  // A deliberate double-click -- two clicks with no third within the window --
+  // asks the main loop to stop the running scan and return to the menu. Deferred
+  // until the 600ms window closes so a triple-click (program switch) passes
+  // cleanly through 2 on its way to 3 without ever tripping this.
+  if (clicks == 2 && !down && (now - lastAt) >= 600) {
+    clicks = 0;
+    ::g_watchStopScan = true;
   }
   was = down;
 }

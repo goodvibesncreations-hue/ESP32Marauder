@@ -541,6 +541,18 @@ void loop()
 
   #if defined(MARAUDER_WATCH206)
     WatchSwitch::tick();   // three clicks of BOOT leave Marauder for the next program
+    // Two clicks of BOOT stop whatever scan is running and return to the menu.
+    // The watch has no physical back button and touch is sampled too rarely
+    // mid-scan to be a dependable exit, so this button path is the reliable way
+    // out of sniffer/monitor views that would otherwise trap the user.
+    if (g_watchStopScan) {
+      g_watchStopScan = false;
+      if ((wifi_scan_obj.currentScanMode != WIFI_SCAN_OFF) &&
+          (wifi_scan_obj.currentScanMode != WIFI_CONNECTED)) {
+        wifi_scan_obj.StartScan(WIFI_SCAN_OFF);
+        menu_function_obj.changeMenu(menu_function_obj.current_menu);
+      }
+    }
     {
       // Note the scan mode to shared NVS when it changes, so a hang in a scan
       // shows up in NinjaWatch's Diagnostics as the last thing Marauder was on.

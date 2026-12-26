@@ -163,6 +163,11 @@ using TFT_eSPI_Button = WatchButton;
 // Diagnostics screen. Call when the scan mode changes.
 void watchDiagNote(uint8_t scanMode);
 
+// Set true by a BOOT double-click (WatchSwitch::tick); the main loop consumes it
+// to stop a running scan and return to the menu. Reliable exit from scan views,
+// which otherwise trap the user because touch is sampled too rarely mid-scan.
+extern volatile bool g_watchStopScan;
+
 namespace WatchSwitch {
   void tick();
 }
