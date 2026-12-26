@@ -67,7 +67,7 @@
   // five saved WiFi profiles without permanently caching their passwords.
   #define JSON_SETTING_SIZE 6144
 
-#define MARAUDER_VERSION "v1.22.0"
+#define MARAUDER_VERSION "v1.22-exit"
 
   #define GRAPH_REFRESH   100
 
