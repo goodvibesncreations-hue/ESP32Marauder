@@ -853,26 +853,40 @@ void MenuFunctions::main(uint32_t currentTime)
           // item under that last position.
           static bool w_was_pressed = false;
           static uint16_t w_lx = 0, w_ly = 0;
+          const bool in_menu = (wifi_scan_obj.currentScanMode == WIFI_SCAN_OFF ||
+                                wifi_scan_obj.currentScanMode == WIFI_CONNECTED);
           if (pressed) { w_lx = t_x; w_ly = t_y; }
           const bool w_released = (!pressed && w_was_pressed);
+          const bool w_had_press = w_was_pressed;
           w_was_pressed = pressed;
-          if (w_released &&
-              (wifi_scan_obj.currentScanMode == WIFI_SCAN_OFF ||
-               wifi_scan_obj.currentScanMode == WIFI_CONNECTED)) {
-            const int total = current_menu->list->size();
-            int vis = BUTTON_SCREEN_LIMIT;
-            if (vis > total - this->menu_start_index) vis = total - this->menu_start_index;
-            for (int b = 0; b < vis; b++) {
-              if (!display_obj.key[b].contains(w_lx, w_ly)) continue;
-              const int idx = this->menu_start_index + b;
-              MenuNode node = current_menu->list->get(idx);
-              // node.selected is the *highlight* flag (one row at a time), not
-              // "is tappable" -- regular items default to false -- so do NOT
-              // gate on it. Open whatever was tapped; only a greyed-out setting
-              // row is skipped.
-              if (node.icon == SETTINGS && node.color == TFTLIGHTGREY) break;
-              current_menu->selected = idx;
-              node.callable();
+          if (in_menu) {
+            if (w_released) {
+              const int total = current_menu->list->size();
+              int vis = BUTTON_SCREEN_LIMIT;
+              if (vis > total - this->menu_start_index) vis = total - this->menu_start_index;
+              for (int b = 0; b < vis; b++) {
+                if (!display_obj.key[b].contains(w_lx, w_ly)) continue;
+                const int idx = this->menu_start_index + b;
+                MenuNode node = current_menu->list->get(idx);
+                // node.selected is the *highlight* flag (one row at a time),
+                // not "is tappable" -- regular items default to false -- so do
+                // NOT gate on it. Open whatever was tapped; only a greyed-out
+                // setting row is skipped.
+                if (node.icon == SETTINGS && node.color == TFTLIGHTGREY) break;
+                current_menu->selected = idx;
+                node.callable();
+                x = -1;
+                y = -1;
+                return;
+              }
+            }
+            // Swallow the whole touch (press, hold and a release that hit no
+            // item) so Marauder's old tap-a-screen-third selector below never
+            // also fires. Running both made a tap low on the screen (e.g.
+            // "Device", in the middle "select" third) trigger the old selector
+            // on press and open the wrong row -- so it looked like nothing
+            // happened. Only our tap-to-select drives the menu on the watch.
+            if (pressed || w_had_press) {
               x = -1;
               y = -1;
               return;
